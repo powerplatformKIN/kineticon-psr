@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kineticon — Project Status Report</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F3F6F9; min-height: 100vh; }
+  .header { background: #1A3A5C; padding: 14px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .header-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .header-title { color: #fff; font-size: 15px; font-weight: 600; }
+  .header-sub { color: #90b8d4; font-size: 11px; }
+  .steps { background: #fff; border-bottom: 1px solid #E2E8F0; height: 44px; display: flex; align-items: center; padding: 0 20px; }
+  .step-item { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .step-num { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: #E2E8F0; color: #94A3B8; }
+  .step-num.done { background: #1A3A5C; color: #fff; }
+  .step-num.active { background: #2E7BB5; color: #fff; }
+  .step-label { font-size: 12px; color: #94A3B8; }
+  .step-label.active { color: #2E7BB5; font-weight: 600; }
+  .step-label.done { color: #1A3A5C; }
+  .step-line { flex: 1; height: 1px; background: #E2E8F0; margin: 0 10px; }
+  .body { padding: 16px 20px; }
+  .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #E2E8F0; }
+  .top-nav-title { font-size: 13px; font-weight: 600; color: #1E293B; }
+  .btn-next { padding: 10px 20px; font-size: 13px; border: none; border-radius: 7px; background: #1A3A5C; color: #fff; cursor: pointer; font-weight: 600; }
+  .btn-next:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-back { padding: 10px 20px; font-size: 13px; border: 1px solid #CBD5E1; border-radius: 7px; background: #fff; color: #64748B; cursor: pointer; }
+  .btn-submit { padding: 10px 20px; font-size: 13px; border: none; border-radius: 7px; background: #3B6D11; color: #fff; cursor: pointer; font-weight: 600; }
+  .btn-ghost { padding: 10px 18px; font-size: 13px; border: 1px dashed #CBD5E1; border-radius: 7px; background: transparent; color: #64748B; cursor: pointer; width: 100%; margin-bottom: 10px; }
+  .btn-danger { padding: 7px 12px; font-size: 12px; border: 1px dashed #E24B4A; border-radius: 7px; background: transparent; color: #A32D2D; cursor: pointer; width: 100%; margin-top: 8px; }
+  label { font-size: 11px; color: #64748B; display: block; margin-bottom: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  input, select, textarea { width: 100%; padding: 10px 12px; font-size: 14px; border: 1px solid #CBD5E1; border-radius: 7px; background: #fff; color: #1E293B; font-family: inherit; }
+  textarea { resize: vertical; min-height: 80px; }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748B' d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #2E7BB5; box-shadow: 0 0 0 3px rgba(46,123,181,0.1); }
+  .field { margin-bottom: 14px; }
+  .prefill-card { background: #E6F1FB; border: 1px solid #2E7BB5; border-left: 3px solid #2E7BB5; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; display: none; }
+  .prefill-badge { font-size: 11px; color: #2E7BB5; font-weight: 600; margin-bottom: 12px; }
+  .prefill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .field-label { font-size: 10px; color: #64748B; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field-value { font-size: 13px; color: #1E293B; font-weight: 500; }
+  .sec-label { font-size: 11px; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; margin-top: 16px; }
+  .status-row { display: flex; gap: 8px; }
+  .status-btn { flex: 1; padding: 12px; font-size: 14px; border: 2px solid #CBD5E1; border-radius: 7px; background: #fff; color: #94A3B8; cursor: pointer; font-weight: 600; text-align: center; }
+  .status-btn.on-track { border-color: #3B6D11; background: #EAF3DE; color: #3B6D11; }
+  .status-btn.delayed { border-color: #A32D2D; background: #FCEBEB; color: #A32D2D; }
+  .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 9px; margin-bottom: 10px; overflow: hidden; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; cursor: pointer; }
+  .card-title { font-size: 13px; font-weight: 600; color: #1E293B; }
+  .card-body { padding: 0 16px 14px; border-top: 1px solid #F1F5F9; }
+  .card-chevron { font-size: 12px; color: #94A3B8; transition: transform 0.2s; }
+  .card-chevron.open { transform: rotate(180deg); }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 5px; font-weight: 500; }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .badge-green { background: #EAF3DE; color: #3B6D11; }
+  .badge-blue { background: #E6F1FB; color: #185FA5; }
+  .badge-red { background: #FCEBEB; color: #A32D2D; }
+  .badge-nodelay { background: #E6F1FB; color: #185FA5; }
+  .badge-delay { background: #FCEBEB; color: #A32D2D; }
+  .divider { height: 1px; background: #E2E8F0; margin: 20px 0; }
+  .section-heading { font-size: 14px; font-weight: 600; color: #1E293B; margin-bottom: 12px; }
+  .photo-upload { border: 1px dashed #CBD5E1; border-radius: 7px; padding: 20px; text-align: center; color: #94A3B8; font-size: 13px; cursor: pointer; }
+  .photo-upload:hover { border-color: #2E7BB5; color: #2E7BB5; }
+  .success { display: flex; align-items: center; justify-content: center; min-height: 70vh; padding: 24px; }
+  .success-inner { text-align: center; max-width: 480px; width: 100%; }
+  .success-icon { width: 60px; height: 60px; background: #EAF3DE; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 28px; }
+  .success-title { font-size: 20px; font-weight: 600; color: #1E293B; margin-bottom: 6px; }
+  .success-sub { font-size: 13px; color: #64748B; margin-bottom: 24px; line-height: 1.6; }
+  .success-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 16px 20px; margin-bottom: 24px; text-align: left; }
+  .success-box-title { font-size: 13px; font-weight: 600; color: #1E293B; margin-bottom: 8px; }
+  .success-box-row { font-size: 13px; color: #64748B; margin-bottom: 4px; }
+  .error-box { background: #FCEBEB; border: 1px solid #A32D2D; border-radius: 7px; padding: 9px 12px; font-size: 13px; color: #A32D2D; margin-bottom: 10px; display: none; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .pm-btn { padding: 14px 10px; font-size: 13px; border: 2px solid #E2E8F0; border-radius: 9px; background: #fff; color: #64748B; cursor: pointer; font-weight: 500; text-align: center; transition: all 0.15s; }
+  .pm-btn:hover { border-color: #2E7BB5; color: #2E7BB5; }
+  .pm-btn.selected { border-color: #1A3A5C; background: #1A3A5C; color: #fff; font-weight: 600; }
+  .pm-btn .pm-initial { display: block; width: 36px; height: 36px; border-radius: 50%; background: #E6F1FB; color: #1A3A5C; font-size: 15px; font-weight: 700; line-height: 36px; margin: 0 auto 6px; }
+  .pm-btn.selected .pm-initial { background: rgba(255,255,255,0.2); color: #fff; }
+  @media (max-width: 480px) { .two-col { grid-template-columns: 1fr; } .prefill-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">📋</div>
+  <div>
+    <div class="header-title">Project Status Report</div>
+    <div class="header-sub">Kineticon Group</div>
+  </div>
+</div>
+
+<div class="steps" id="stepsBar">
+  <div class="step-item">
+    <div class="step-num active" id="sn0">1</div>
+    <div class="step-label active" id="sl0">Who are you?</div>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-num" id="sn1">2</div>
+    <div class="step-label" id="sl1">Select job</div>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-num" id="sn2">3</div>
+    <div class="step-label" id="sl2">PSR form</div>
+  </div>
+  <div class="step-line"></div>
+  <div class="step-item">
+    <div class="step-num" id="sn3">4</div>
+    <div class="step-label" id="sl3">Variations & RFIs</div>
+  </div>
+</div>
+
+<!-- Screen 0: PM Selection -->
+<div class="screen active body" id="screen0">
+  <div class="top-nav">
+    <div class="top-nav-title">Who are you?</div>
+    <button class="btn-next" id="pmContinueBtn" onclick="goTo(1)" disabled>Select your name</button>
+  </div>
+  <div class="pm-grid" id="pmGrid"></div>
+</div>
+
+<!-- Screen 1: Job Select -->
+<div class="screen body" id="screen1">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo(0)">← Back</button>
+    <button class="btn-next" id="continueBtn" onclick="goTo(2)" disabled>Select job first</button>
+  </div>
+  <div class="field">
+    <label>Your jobs — <span id="pmNameLabel"></span></label>
+    <select id="jobSelect" onchange="selectJob(this.value)">
+      <option value="">Select a job...</option>
+    </select>
+  </div>
+  <div class="prefill-card" id="prefillCard">
+    <div class="prefill-badge">⚡ Auto-filled from Simpro — confirm before continuing</div>
+    <div class="prefill-grid">
+      <div><div class="field-label">Project name</div><div class="field-value" id="pf-name"></div></div>
+      <div><div class="field-label">Client</div><div class="field-value" id="pf-client"></div></div>
+      <div><div class="field-label">Site</div><div class="field-value" id="pf-site"></div></div>
+      <div><div class="field-label">Project manager</div><div class="field-value" id="pf-pm"></div></div>
+      <div><div class="field-label">Due date</div><div class="field-value" id="pf-due"></div></div>
+      <div><div class="field-label">Job number</div><div class="field-value" id="pf-id"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 2: PSR Form -->
+<div class="screen body" id="screen2">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo(1)">← Back</button>
+    <button class="btn-next" onclick="goTo(3)">Next →</button>
+  </div>
+  <div class="prefill-card" id="s2-prefill" style="display:block">
+    <div class="prefill-badge">⚡ Pre-filled from Simpro</div>
+    <div class="prefill-grid">
+      <div><div class="field-label">Project name</div><div class="field-value" id="s2-name"></div></div>
+      <div><div class="field-label">Client</div><div class="field-value" id="s2-client"></div></div>
+      <div><div class="field-label">Site</div><div class="field-value" id="s2-site"></div></div>
+      <div><div class="field-label">Project manager</div><div class="field-value" id="s2-pm"></div></div>
+      <div><div class="field-label">Due date</div><div class="field-value" id="s2-due"></div></div>
+      <div><div class="field-label">Job number</div><div class="field-value" id="s2-id"></div></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="field">
+      <label>Report date</label>
+      <input type="date" id="reportDate">
+    </div>
+    <div class="field">
+      <label>Project status</label>
+      <div class="status-row">
+        <button class="status-btn on-track" id="btnOnTrack" onclick="setStatus('On Track')">✓ On Track</button>
+        <button class="status-btn" id="btnDelayed" onclick="setStatus('Delayed')">⚠ Delayed</button>
+      </div>
+    </div>
+  </div>
+  <div id="delayReasonWrap" style="display:none" class="field">
+    <label>Reason for delay</label>
+    <textarea id="delayReason" placeholder="Describe the cause and impact of the delay..."></textarea>
+  </div>
+  <div class="field">
+    <label>Project update</label>
+    <textarea id="projectUpdate" placeholder="Summary of current progress..."></textarea>
+  </div>
+  <div class="field">
+    <label>Work completed this period</label>
+    <textarea id="workCompleted" placeholder="Key activities completed..."></textarea>
+  </div>
+  <div class="field">
+    <label>Week look ahead</label>
+    <textarea id="weekLookAhead" placeholder="Planned activities next week..."></textarea>
+  </div>
+  <div class="field">
+    <label>Notes (editable for client-facing use)</label>
+    <textarea id="notes" placeholder="Add project notes..." style="min-height:80px"></textarea>
+  </div>
+  <div class="sec-label">Photo attachments</div>
+  <div class="photo-upload" onclick="document.getElementById('photoInput').click()">
+    📷 Tap to attach photos
+    <div style="font-size:11px;margin-top:4px">Supports JPG, PNG</div>
+  </div>
+  <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(this)">
+  <div id="photoPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+</div>
+
+<!-- Screen 3: Variations & RFIs -->
+<div class="screen body" id="screen3">
+  <div class="top-nav">
+    <button class="btn-back" onclick="goTo(2)">← Back</button>
+    <button class="btn-submit" id="submitBtn" onclick="submitPSR()">Submit PSR ✓</button>
+  </div>
+  <div class="error-box" id="errorBox"></div>
+  <div class="section-heading">Variations</div>
+  <div style="font-size:12px;color:#64748B;margin-bottom:12px">Pre-loaded from Simpro. Tap each to update status.</div>
+  <div id="variationsContainer"></div>
+  <div class="divider"></div>
+  <div class="section-heading">RFI — Request for Information</div>
+  <div id="rfisContainer"></div>
+  <button class="btn-ghost" onclick="addRFI()">+ Add RFI</button>
+</div>
+
+<!-- Screen 4: Success -->
+<div class="screen" id="screen4">
+  <div class="success">
+    <div class="success-inner">
+      <div class="success-icon">✓</div>
+      <div class="success-title">PSR submitted</div>
+      <div class="success-sub" id="successSub"></div>
+      <div class="success-box" id="successBox"></div>
+      <button class="btn-next" style="width:100%;padding:14px" onclick="resetForm()">Submit another report</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FLOW_URL = 'https://d10c167f0489e513a6cb6093c270af.cb.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/34713fa2772a4b118804ebc138a770eb/triggers/manual/paths/invoke?api-version=1';
+
+const PMs = [
+  'David Keecherer',
+  'Nick Liu',
+  'Andrew Picoto',
+  'Dean Reynolds',
+  'Matt Wells',
+  'Luke Batista'
+];
+
+const JOBS = {
+  '5601': { name: 'B106F L1 — Office Space Refurbishment', client: 'Curtin Student Guild', site: 'Curtin Student Guild', pm: 'David Keecherer', due: '2026-08-15', variations: ['VAR-001 — Extend partition wall to ceiling', 'VAR-002 — Additional power outlets'] },
+  '5592': { name: 'Governor Stirling SHS — Science Labs Floor Replacement', client: 'Programmed Facility Management - DOE North', site: 'Governor Stirling Senior High School', pm: 'Andrew Picoto', due: '2026-07-03', variations: ['VAR-001 — Upgrade floor adhesive specification'] },
+  '5595': { name: 'Admin building refurbishment', client: 'Programmed Facility Management - DOE North', site: 'Clarkson Community High School', pm: 'Matt Wells', due: '2026-07-30', variations: [] },
+  '5584': { name: 'Joondalup BD — Drivers Male Bathroom Upgrade', client: 'Programmed Facility Management - Transperth / PTA', site: 'Joondalup Bus Depot', pm: 'Andrew Picoto', due: '2026-07-24', variations: [] },
+  '5573': { name: 'Fremantle Bus Layover — Temp Fence Remediations', client: 'Programmed Facility Management - Transperth / PTA', site: 'Fremantle Bus Layover', pm: 'Nick Liu', due: '2026-07-27', variations: [] },
+  '5575': { name: 'PCH — Wall Repair ED Pod C', client: 'HSS - CAHS', site: 'Perth Childrens Hospital', pm: 'Nick Liu', due: '2026-07-10', variations: ['VAR-001 — Extend repair to adjacent panel'] },
+  '5607': { name: 'Damaged Render Replace — Full Wall', client: 'St Georges College', site: 'St Georges College', pm: 'Nick Liu', due: '2026-07-17', variations: [] },
+  '5599': { name: 'Alkimos BD — Battery back up on entry gate', client: 'Programmed Facility Management - Transperth / PTA', site: 'Alkimos Bus Depot', pm: 'Andrew Picoto', due: '2026-07-02', variations: [] },
+  '5593': { name: 'Ellenbrook PS — Trip hazard downpipe', client: 'Programmed Facility Management - DOE North', site: 'Ellenbrook Primary School', pm: 'Andrew Picoto', due: '2026-07-31', variations: [] },
+  '5587': { name: 'Joondalup BD — Water leaking into admin disabled toilet', client: 'Programmed Facility Management - Transperth / PTA', site: 'Joondalup Bus Depot', pm: 'Andrew Picoto', due: '2026-07-03', variations: [] },
+};
+
+let currentPM = null;
+let currentJob = null;
+let currentStatus = 'On Track';
+let variationStatuses = [];
+let rfis = [];
+
+document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
+initRFIs();
+renderPMGrid();
+
+function renderPMGrid() {
+  const grid = document.getElementById('pmGrid');
+  grid.innerHTML = PMs.map(pm => {
+    const initials = pm.split(' ').map(n => n[0]).join('');
+    return `
+    <button class="pm-btn" onclick="selectPM('${pm}', this)">
+      <span class="pm-initial">${initials}</span>
+      ${pm}
+    </button>`;
+  }).join('');
+}
+
+function selectPM(pm, btn) {
+  currentPM = pm;
+  document.querySelectorAll('.pm-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('pmContinueBtn').disabled = false;
+  document.getElementById('pmContinueBtn').textContent = 'Continue →';
+}
+
+function goTo(n) {
+  if (n === 1) {
+    if (!currentPM) return;
+    document.getElementById('pmNameLabel').textContent = currentPM;
+    populateJobDropdown();
+  }
+  if (n === 2 && currentJob) {
+    document.getElementById('s2-name').textContent = currentJob.name;
+    document.getElementById('s2-client').textContent = currentJob.client;
+    document.getElementById('s2-site').textContent = currentJob.site;
+    document.getElementById('s2-pm').textContent = currentJob.pm;
+    document.getElementById('s2-due').textContent = currentJob.due;
+    document.getElementById('s2-id').textContent = '#' + currentJob.id;
+  }
+  if (n === 3) renderVariations();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen' + n).classList.add('active');
+  updateSteps(n);
+  window.scrollTo(0, 0);
+}
+
+function populateJobDropdown() {
+  const select = document.getElementById('jobSelect');
+  select.innerHTML = '<option value="">Select a job...</option>';
+  const pmJobs = Object.entries(JOBS).filter(([id, job]) => job.pm === currentPM);
+  pmJobs.forEach(([id, job]) => {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id + ' — ' + job.name;
+    select.appendChild(opt);
+  });
+  if (pmJobs.length === 0) {
+    select.innerHTML = '<option value="">No active jobs found for ' + currentPM + '</option>';
+  }
+  currentJob = null;
+  document.getElementById('prefillCard').style.display = 'none';
+  document.getElementById('continueBtn').disabled = true;
+  document.getElementById('continueBtn').textContent = 'Select job first';
+}
+
+function selectJob(id) {
+  if (!id) {
+    currentJob = null;
+    document.getElementById('prefillCard').style.display = 'none';
+    document.getElementById('continueBtn').disabled = true;
+    document.getElementById('continueBtn').textContent = 'Select job first';
+    return;
+  }
+  currentJob = { id, ...JOBS[id] };
+  document.getElementById('pf-name').textContent = currentJob.name;
+  document.getElementById('pf-client').textContent = currentJob.client;
+  document.getElementById('pf-site').textContent = currentJob.site;
+  document.getElementById('pf-pm').textContent = currentJob.pm;
+  document.getElementById('pf-due').textContent = currentJob.due;
+  document.getElementById('pf-id').textContent = '#' + id;
+  document.getElementById('prefillCard').style.display = 'block';
+  document.getElementById('continueBtn').disabled = false;
+  document.getElementById('continueBtn').textContent = 'Continue →';
+  variationStatuses = currentJob.variations.map(() => ({ status: 'Awaiting feedback', approvedBy: '' }));
+}
+
+function updateSteps(n) {
+  for (let i = 0; i < 4; i++) {
+    const num = document.getElementById('sn' + i);
+    const lbl = document.getElementById('sl' + i);
+    if (!num) continue;
+    num.className = 'step-num' + (i < n ? ' done' : i === n ? ' active' : '');
+    num.textContent = i < n ? '✓' : i + 1;
+    lbl.className = 'step-label' + (i === n ? ' active' : i < n ? ' done' : '');
+  }
+}
+
+function setStatus(s) {
+  currentStatus = s;
+  document.getElementById('btnOnTrack').className = 'status-btn' + (s === 'On Track' ? ' on-track' : '');
+  document.getElementById('btnDelayed').className = 'status-btn' + (s === 'Delayed' ? ' delayed' : '');
+  document.getElementById('delayReasonWrap').style.display = s === 'Delayed' ? 'block' : 'none';
+}
+
+function handlePhotos(input) {
+  const preview = document.getElementById('photoPreview');
+  preview.innerHTML = '';
+  Array.from(input.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid #E2E8F0';
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderVariations() {
+  const c = document.getElementById('variationsContainer');
+  if (!currentJob || currentJob.variations.length === 0) {
+    c.innerHTML = '<div style="font-size:13px;color:#94A3B8;padding:12px 0">No variations on this job.</div>';
+    return;
+  }
+  c.innerHTML = currentJob.variations.map((v, i) => {
+    const vs = variationStatuses[i];
+    return `
+    <div class="card">
+      <div class="card-header" onclick="toggleAccordion(${i})">
+        <div class="card-title">${v}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${getBadgeClass(vs.status)}" id="var-badge-${i}">${vs.status}</span>
+          <span class="card-chevron" id="var-chevron-${i}">▼</span>
+        </div>
+      </div>
+      <div class="card-body" id="var-body-${i}" style="display:none;padding-top:12px">
+        <div class="field">
+          <label>Status</label>
+          <select onchange="updateVariationStatus(${i}, this.value)">
+            ${['Awaiting feedback','Verbally approved','Approved','Declined'].map(s => `<option${vs.status===s?' selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        ${vs.status === 'Verbally approved' ? `
+        <div class="field">
+          <label>Verbally approved by</label>
+          <input placeholder="Name of approver..." value="${vs.approvedBy}" onchange="variationStatuses[${i}].approvedBy=this.value">
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAccordion(i) {
+  const body = document.getElementById('var-body-' + i);
+  const chevron = document.getElementById('var-chevron-' + i);
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  chevron.classList.toggle('open', !isOpen);
+}
+
+function updateVariationStatus(i, val) {
+  variationStatuses[i].status = val;
+  renderVariations();
+  document.getElementById('var-body-' + i).style.display = 'block';
+  document.getElementById('var-chevron-' + i).classList.add('open');
+}
+
+function initRFIs() {
+  rfis = [{ title: '', infoRequested: '', description: '', delayImpact: 'No' }];
+  renderRFIs();
+}
+
+function addRFI() {
+  rfis.push({ title: '', infoRequested: '', description: '', delayImpact: 'No' });
+  renderRFIs();
+}
+
+function renderRFIs() {
+  const c = document.getElementById('rfisContainer');
+  c.innerHTML = rfis.map((r, i) => `
+    <div class="card">
+      <div class="card-header" onclick="toggleRFI(${i})">
+        <div class="card-title">${r.title || 'RFI-00' + (i+1)}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${r.delayImpact==='Yes'?'badge-delay':'badge-nodelay'}">${r.delayImpact==='Yes'?'Delay impact':'No delay'}</span>
+          <span class="card-chevron open" id="rfi-chevron-${i}">▼</span>
+        </div>
+      </div>
+      <div class="card-body" id="rfi-body-${i}" style="padding-top:12px">
+        <div class="field">
+          <label>RFI title</label>
+          <input placeholder="Brief title..." value="${r.title}" onchange="rfis[${i}].title=this.value;renderRFIs()">
+        </div>
+        <div class="field">
+          <label>Information requested</label>
+          <textarea placeholder="What info is needed and from whom..." onchange="rfis[${i}].infoRequested=this.value">${r.infoRequested}</textarea>
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea placeholder="Additional context..." onchange="rfis[${i}].description=this.value">${r.description}</textarea>
+        </div>
+        <div class="field">
+          <label>Delay impact to project</label>
+          <select onchange="rfis[${i}].delayImpact=this.value;renderRFIs()">
+            <option${r.delayImpact==='No'?' selected':''}>No</option>
+            <option${r.delayImpact==='Yes'?' selected':''}>Yes</option>
+          </select>
+        </div>
+        ${rfis.length > 1 ? `<button class="btn-danger" onclick="rfis.splice(${i},1);renderRFIs()">Remove RFI</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleRFI(i) {
+  const body = document.getElementById('rfi-body-' + i);
+  const chevron = document.getElementById('rfi-chevron-' + i);
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  chevron.classList.toggle('open', !isOpen);
+}
+
+function getBadgeClass(s) {
+  if (s === 'Approved') return 'badge-green';
+  if (s === 'Declined') return 'badge-red';
+  if (s === 'Verbally approved') return 'badge-blue';
+  return 'badge-amber';
+}
+
+async function submitPSR() {
+  if (!currentJob) { showError('No job selected.'); return; }
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Submitting...';
+  const psr = {
+    submittedAt: new Date().toISOString(),
+    jobId: currentJob.id,
+    jobName: currentJob.name,
+    client: currentJob.client,
+    site: currentJob.site,
+    projectManager: currentJob.pm,
+    dueDate: currentJob.due,
+    reportDate: document.getElementById('reportDate').value,
+    projectStatus: currentStatus,
+    delayReason: document.getElementById('delayReason').value,
+    projectUpdate: document.getElementById('projectUpdate').value,
+    workCompleted: document.getElementById('workCompleted').value,
+    weekLookAhead: document.getElementById('weekLookAhead').value,
+    notes: document.getElementById('notes').value,
+    variations: currentJob.variations.map((title, i) => ({
+      title,
+      status: variationStatuses[i].status,
+      approvedBy: variationStatuses[i].approvedBy
+    })),
+    rfis: rfis.filter(r => r.title)
+  };
+  try {
+    if (FLOW_URL !== 'YOUR_POWER_AUTOMATE_FLOW_URL_HERE') {
+      await fetch(FLOW_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(psr)
+      });
+    }
+  } catch (err) {
+    console.error('Flow error:', err);
+  }
+  document.getElementById('successSub').innerHTML = `Job #${psr.jobId} — ${psr.jobName}<br>${psr.reportDate} · ${psr.projectManager}`;
+  document.getElementById('successBox').innerHTML = `
+    <div class="success-box-title">Submitted successfully</div>
+    <div class="success-box-row">Status: ${psr.projectStatus}</div>
+    <div class="success-box-row">${psr.variations.length} variation(s) recorded</div>
+    <div class="success-box-row">${psr.rfis.length} RFI(s) recorded</div>
+  `;
+  btn.disabled = false;
+  btn.innerHTML = 'Submit PSR ✓';
+  goTo(4);
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = msg;
+  box.style.display = 'block';
+}
+
+function resetForm() {
+  currentPM = null;
+  currentJob = null;
+  currentStatus = 'On Track';
+  variationStatuses = [];
+  document.querySelectorAll('.pm-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('pmContinueBtn').disabled = true;
+  document.getElementById('pmContinueBtn').textContent = 'Select your name';
+  document.getElementById('jobSelect').innerHTML = '<option value="">Select a job...</option>';
+  document.getElementById('prefillCard').style.display = 'none';
+  document.getElementById('continueBtn').disabled = true;
+  document.getElementById('continueBtn').textContent = 'Select job first';
+  document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('delayReason').value = '';
+  document.getElementById('projectUpdate').value = '';
+  document.getElementById('workCompleted').value = '';
+  document.getElementById('weekLookAhead').value = '';
+  document.getElementById('notes').value = '';
+  document.getElementById('photoPreview').innerHTML = '';
+  document.getElementById('btnOnTrack').className = 'status-btn on-track';
+  document.getElementById('btnDelayed').className = 'status-btn';
+  document.getElementById('delayReasonWrap').style.display = 'none';
+  document.getElementById('errorBox').style.display = 'none';
+  initRFIs();
+  goTo(0);
+}
+</script>
+</body>
+</html>
